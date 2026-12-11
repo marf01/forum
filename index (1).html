@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小马论坛</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f0f2f5; min-height: 100vh;
+  }
+  /* ===== 顶栏 ===== */
+  .topbar {
+    background: linear-gradient(90deg, #667eea, #764ba2);
+    color: #fff; padding: 0 24px; height: 56px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,.15);
+  }
+  .logo { font-size: 20px; font-weight: bold; display: flex; align-items: center; gap: 8px; }
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+  .search-box input {
+    border: none; outline: none; border-radius: 16px; padding: 7px 14px;
+    width: 220px; font-size: 13px;
+  }
+  .btn-primary {
+    background: #fff; color: #667eea; border: none; border-radius: 16px;
+    padding: 7px 18px; font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(0,0,0,.2); }
+  /* ===== 布局 ===== */
+  .layout { max-width: 900px; margin: 24px auto; padding: 0 16px; display: flex; gap: 20px; align-items: flex-start; }
+  .main { flex: 1; min-width: 0; }
+  .sidebar { width: 220px; flex-shrink: 0; }
+  @media (max-width: 700px) { .sidebar { display: none; } .search-box input { width: 130px; } }
+  /* ===== 分类标签 ===== */
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tab {
+    padding: 7px 16px; border-radius: 18px; background: #fff; font-size: 13.5px;
+    cursor: pointer; border: 1px solid #e4e7ed; transition: all .15s; user-select: none;
+  }
+  .tab:hover { border-color: #667eea; color: #667eea; }
+  .tab.active { background: #667eea; color: #fff; border-color: #667eea; }
+  /* ===== 帖子卡片 ===== */
+  .post-card {
+    background: #fff; border-radius: 12px; padding: 18px 20px; margin-bottom: 14px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06); cursor: pointer; transition: all .15s;
+    animation: fadeIn .3s ease;
+  }
+  .post-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.1); }
+  .post-title { font-size: 16.5px; font-weight: 600; color: #303133; margin-bottom: 8px; }
+  .post-title:hover { color: #667eea; }
+  .post-excerpt { font-size: 13.5px; color: #606266; line-height: 1.6; margin-bottom: 12px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .post-meta { display: flex; align-items: center; gap: 14px; font-size: 12.5px; color: #909399; }
+  .post-meta .cat-tag { background: #eef2ff; color: #667eea; padding: 2px 10px; border-radius: 10px; font-size: 12px; }
+  .post-meta .author { color: #667eea; font-weight: 500; }
+  /* ===== 详情页 ===== */
+  .detail { background: #fff; border-radius: 12px; padding: 28px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  .detail h1 { font-size: 22px; color: #303133; margin-bottom: 12px; }
+  .detail .meta { color: #909399; font-size: 13px; margin-bottom: 20px; display: flex; gap: 14px; align-items: center; }
+  .detail .content { font-size: 15px; line-height: 1.8; color: #303133; white-space: pre-wrap; }
+  .back-btn {
+    background: none; border: 1px solid #dcdfe6; color: #606266; border-radius: 16px;
+    padding: 6px 16px; font-size: 13px; cursor: pointer; margin-bottom: 16px;
+  }
+  .back-btn:hover { color: #667eea; border-color: #667eea; }
+  .actions { display: flex; gap: 10px; margin-top: 24px; padding-top: 20px; border-top: 1px solid #f0f0f0; }
+  .action-btn {
+    border: 1px solid #e4e7ed; background: #fff; border-radius: 18px;
+    padding: 7px 18px; font-size: 13.5px; cursor: pointer; transition: all .15s; color: #606266;
+  }
+  .action-btn:hover { border-color: #667eea; color: #667eea; }
+  .action-btn.liked { background: #667eea; color: #fff; border-color: #667eea; }
+  /* ===== 评论区 ===== */
+  .comments { margin-top: 28px; }
+  .comments h3 { font-size: 16px; margin-bottom: 16px; color: #303133; }
+  .comment {
+    display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid #f5f5f5;
+  }
+  .comment-avatar {
+    width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+  }
+  .comment-body { flex: 1; }
+  .comment-author { font-size: 13.5px; font-weight: 600; color: #667eea; margin-bottom: 4px; }
+  .comment-text { font-size: 14px; color: #303133; line-height: 1.6; }
+  .comment-time { font-size: 11.5px; color: #b0b3b8; margin-top: 4px; }
+  /* ===== 弹窗 ===== */
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 200;
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-mask.show { display: flex; }
+  .modal {
+    background: #fff; border-radius: 14px; width: 480px; max-width: 100%;
+    max-height: 85vh; overflow-y: auto; padding: 26px; animation: slideUp .25s ease;
+  }
+  .modal h2 { font-size: 18px; margin-bottom: 18px; color: #303133; }
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 13px; color: #606266; margin-bottom: 6px; }
+  .form-group input, .form-group textarea, .form-group select {
+    width: 100%; border: 1px solid #dcdfe6; border-radius: 8px; padding: 10px 12px;
+    font-size: 14px; outline: none; font-family: inherit; transition: border-color .15s;
+  }
+  .form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color: #667eea; }
+  .form-group textarea { resize: vertical; min-height: 100px; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+  .btn-submit {
+    background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; border: none;
+    border-radius: 8px; padding: 9px 26px; font-size: 14px; cursor: pointer;
+  }
+  .btn-cancel { background: #f4f4f5; color: #606266; border: none; border-radius: 8px; padding: 9px 20px; font-size: 14px; cursor: pointer; }
+  .btn-submit:hover, .btn-cancel:hover { opacity: .85; }
+  /* ===== 侧栏 ===== */
+  .side-card { background: #fff; border-radius: 12px; padding: 18px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  .side-card h3 { font-size: 15px; color: #303133; margin-bottom: 12px; }
+  .stat-row { display: flex; justify-content: space-between; font-size: 13px; color: #606266; padding: 6px 0; }
+  .stat-row span:last-child { color: #667eea; font-weight: 600; }
+  .empty { text-align: center; color: #909399; padding: 60px 0; font-size: 14px; }
+  .toast {
+    position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+    background: rgba(0,0,0,.75); color: #fff; padding: 10px 22px; border-radius: 20px;
+    font-size: 13.5px; z-index: 300; opacity: 0; transition: opacity .3s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">🐴 小马论坛</div>
+  <div class="topbar-right">
+    <div class="search-box"><input id="searchInput" placeholder="搜索帖子..." oninput="render()"></div>
+    <button class="btn-primary" onclick="openPostModal()">+ 发帖</button>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="main">
+    <div class="tabs" id="tabs"></div>
+    <div id="postList"></div>
+    <div id="detailView" style="display:none"></div>
+  </div>
+  <div class="sidebar">
+    <div class="side-card">
+      <h3>📊 论坛数据</h3>
+      <div class="stat-row"><span>帖子总数</span><span id="statPosts">0</span></div>
+      <div class="stat-row"><span>评论总数</span><span id="statComments">0</span></div>
+      <div class="stat-row"><span>获赞总数</span><span id="statLikes">0</span></div>
+    </div>
+    <div class="side-card">
+      <h3>💡 关于本站</h3>
+      <p style="font-size:12.5px;color:#909399;line-height:1.7">
+        欢迎来到小马论坛！这是一个纯前端论坛，数据保存在您浏览器的本地存储中。数据仅保存在当前浏览器，清除缓存会丢失。
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- 发帖弹窗 -->
+<div class="modal-mask" id="postModal">
+  <div class="modal">
+    <h2>✏️ 发布新帖</h2>
+    <div class="form-group">
+      <label>昵称</label>
+      <input id="postAuthor" placeholder="您的昵称" maxlength="12">
+    </div>
+    <div class="form-group">
+      <label>分类</label>
+      <select id="postCategory"></select>
+    </div>
+    <div class="form-group">
+      <label>标题</label>
+      <input id="postTitle" placeholder="请输入标题" maxlength="50">
+    </div>
+    <div class="form-group">
+      <label>内容</label>
+      <textarea id="postContent" placeholder="分享你的想法..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('postModal')">取消</button>
+      <button class="btn-submit" onclick="submitPost()">发布</button>
+    </div>
+  </div>
+</div>
+
+<!-- 评论弹窗 -->
+<div class="modal-mask" id="commentModal">
+  <div class="modal">
+    <h2>💬 发表评论</h2>
+    <div class="form-group">
+      <label>昵称</label>
+      <input id="commentAuthor" placeholder="您的昵称" maxlength="12">
+    </div>
+    <div class="form-group">
+      <label>评论内容</label>
+      <textarea id="commentText" placeholder="写下你的看法..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('commentModal')">取消</button>
+      <button class="btn-submit" onclick="submitComment()">发表</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'xiaoMaForumData_v1';
+const CATEGORIES = ['全部', '闲聊灌水', '技术交流', '求助问答', '分享好物', '游戏娱乐'];
+const AVATARS = ['🐴','🐶','🐱','🦊','🐼','🐸','🦁','🐯','🐨','🐰','🐹','🦋'];
+const ADJECTIVES = ['快乐的','神秘的','奔跑的','深夜的','热心的','低调的','爱笑的','沉默的','好奇的','勇敢的','温柔的','机智的'];
+const NOUNS = ['小马','土豆','西瓜','大侠','书生','路人甲','追风少年','干饭人','摸鱼大师','卷王','夜猫子','码农'];
+
+const state = {
+  posts: [],
+  currentCategory: '全部',
+  currentPostId: null,
+  likedPosts: new Set(JSON.parse(localStorage.getItem('xiaoMaLiked') || '[]')),
+};
+
+// ========== 初始化 ==========
+function init() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    state.posts = JSON.parse(saved);
+  } else {
+    // 预置几个示例帖子
+    const now = Date.now();
+    state.posts = [
+      {
+        id: 1, title: '欢迎来到小马论坛！', category: '闲聊灌水',
+        content: '这里是论坛的第一篇帖子 🎉\n\n功能说明：\n1. 点击右上角「+ 发帖」可以发布新主题\n2. 点进帖子可以查看详情和评论\n3. 可以给喜欢的帖子点赞\n4. 顶部的分类标签可以筛选帖子\n5. 搜索框可以按标题搜索\n\n快去发个帖子试试吧！',
+        author: '站长小马', time: new Date(now - 86400000).toISOString(),
+        likes: 42, comments: [
+          { author: '热心市民', text: '沙发！论坛真不错 👍', time: new Date(now - 80000000).toISOString() },
+          { author: '路人甲', text: '前排围观~', time: new Date(now - 70000000).toISOString() },
+        ]
+      },
+      {
+        id: 2, title: '有什么好玩的单机游戏推荐吗？', category: '游戏娱乐',
+        content: '最近游戏荒了，求各位推荐一些好玩的单机游戏，类型不限，最好是耐玩的。',
+        author: '游戏小白', time: new Date(now - 3600000 * 5).toISOString(),
+        likes: 8, comments: [
+          { author: '老玩家', text: '推荐《星露谷物语》，种田钓鱼能玩几百小时', time: new Date(now - 3600000 * 3).toISOString() },
+        ]
+      },
+      {
+        id: 3, title: '求助：HTML 页面在手机上显示不对怎么办？', category: '求助问答',
+        content: '我写了一个网页，电脑上看着好好的，一到手机上排版就乱了，有没有大佬知道原因？',
+        author: '萌新前端', time: new Date(now - 3600000 * 2).toISOString(),
+        likes: 3, comments: []
+      },
+    ];
+    save();
+  }
+  renderTabs();
+  render();
+}
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state.posts));
+}
+
+function generateName() {
+  return ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)] +
+         NOUNS[Math.floor(Math.random() * NOUNS.length)];
+}
+
+function avatarOf(name) {
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return AVATARS[h % AVATARS.length];
+}
+
+function timeAgo(iso) {
+  const diff = Date.now() - new Date(iso).getTime();
+  if (diff < 60000) return '刚刚';
+  if (diff < 3600000) return Math.floor(diff / 60000) + ' 分钟前';
+  if (diff < 86400000) return Math.floor(diff / 3600000) + ' 小时前';
+  if (diff < 86400000 * 7) return Math.floor(diff / 86400000) + ' 天前';
+  return new Date(iso).toLocaleDateString('zh-CN');
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ========== 渲染 ==========
+function renderTabs() {
+  const tabsEl = document.getElementById('tabs');
+  tabsEl.innerHTML = CATEGORIES.map(c =>
+    `<div class="tab ${c === state.currentCategory ? 'active' : ''}" onclick="setCategory('${c}')">${c}</div>`
+  ).join('');
+  document.getElementById('postCategory').innerHTML =
+    CATEGORIES.slice(1).map(c => `<option>${c}</option>`).join('');
+}
+
+function setCategory(c) {
+  state.currentCategory = c;
+  renderTabs();
+  render();
+}
+
+function getFilteredPosts() {
+  const kw = document.getElementById('searchInput').value.trim().toLowerCase();
+  let posts = [...state.posts].sort((a, b) => new Date(b.time) - new Date(a.time));
+  if (state.currentCategory !== '全部') {
+    posts = posts.filter(p => p.category === state.currentCategory);
+  }
+  if (kw) posts = posts.filter(p => p.title.toLowerCase().includes(kw));
+  return posts;
+}
+
+function render() {
+  const posts = getFilteredPosts();
+  const listEl = document.getElementById('postList');
+  const detailEl = document.getElementById('detailView');
+  detailEl.style.display = 'none';
+  listEl.style.display = 'block';
+
+  if (posts.length === 0) {
+    listEl.innerHTML = '<div class="empty">😶 这里空空如也，来发第一帖吧！</div>';
+  } else {
+    listEl.innerHTML = posts.map(p => `
+      <div class="post-card" onclick="openPost(${p.id})">
+        <div class="post-title">${escapeHtml(p.title)}</div>
+        <div class="post-excerpt">${escapeHtml(p.content)}</div>
+        <div class="post-meta">
+          <span class="cat-tag">${p.category}</span>
+          <span class="author">${avatarOf(p.author)} ${escapeHtml(p.author)}</span>
+          <span>${timeAgo(p.time)}</span>
+          <span>👍 ${p.likes}</span>
+          <span>💬 ${p.comments.length}</span>
+        </div>
+      </div>`).join('');
+  }
+  renderStats();
+}
+
+function renderStats() {
+  document.getElementById('statPosts').textContent = state.posts.length;
+  document.getElementById('statComments').textContent = state.posts.reduce((s, p) => s + p.comments.length, 0);
+  document.getElementById('statLikes').textContent = state.posts.reduce((s, p) => s + p.likes, 0);
+}
+
+// ========== 帖子详情 ==========
+function openPost(id) {
+  const p = state.posts.find(x => x.id === id);
+  if (!p) return;
+  state.currentPostId = id;
+  const detailEl = document.getElementById('detailView');
+  document.getElementById('postList').style.display = 'none';
+  detailEl.style.display = 'block';
+  const liked = state.likedPosts.has(id);
+
+  detailEl.innerHTML = `
+    <button class="back-btn" onclick="render()">← 返回列表</button>
+    <div class="detail">
+      <h1>${escapeHtml(p.title)}</h1>
+      <div class="meta">
+        <span>${avatarOf(p.author)} ${escapeHtml(p.author)}</span>
+        <span class="cat-tag" style="background:#eef2ff;color:#667eea;padding:2px 10px;border-radius:10px;font-size:12px;">${p.category}</span>
+        <span>${timeAgo(p.time)}</span>
+      </div>
+      <div class="content">${escapeHtml(p.content)}</div>
+      <div class="actions">
+        <button class="action-btn ${liked ? 'liked' : ''}" onclick="toggleLike(${p.id})">
+          👍 点赞 ${p.likes}
+        </button>
+        <button class="action-btn" onclick="openCommentModal()">💬 评论 ${p.comments.length}</button>
+      </div>
+      <div class="comments">
+        <h3>全部评论（${p.comments.length}）</h3>
+        ${p.comments.length === 0 ? '<div class="empty" style="padding:30px 0;">还没有评论，来说两句吧~</div>' :
+          p.comments.map(c => `
+            <div class="comment">
+              <div class="comment-avatar" style="background:#eef2ff;">${avatarOf(c.author)}</div>
+              <div class="comment-body">
+                <div class="comment-author">${escapeHtml(c.author)}</div>
+                <div class="comment-text">${escapeHtml(c.text)}</div>
+                <div class="comment-time">${timeAgo(c.time)}</div>
+              </div>
+            </div>`).join('')}
+      </div>
+    </div>`;
+  window.scrollTo(0, 0);
+}
+
+function toggleLike(id) {
+  const p = state.posts.find(x => x.id === id);
+  if (state.likedPosts.has(id)) {
+    state.likedPosts.delete(id);
+    p.likes--;
+  } else {
+    state.likedPosts.add(id);
+    p.likes++;
+  }
+  localStorage.setItem('xiaoMaLiked', JSON.stringify([...state.likedPosts]));
+  save();
+  openPost(id);
+}
+
+// ========== 发帖 ==========
+function openPostModal() {
+  if (!document.getElementById('postAuthor').value) {
+    document.getElementById('postAuthor').value = generateName();
+  }
+  document.getElementById('postModal').classList.add('show');
+}
+
+function openCommentModal() {
+  if (!document.getElementById('commentAuthor').value) {
+    document.getElementById('commentAuthor').value = generateName();
+  }
+  document.getElementById('commentModal').classList.add('show');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('show');
+}
+
+function submitPost() {
+  const author = document.getElementById('postAuthor').value.trim();
+  const title = document.getElementById('postTitle').value.trim();
+  const content = document.getElementById('postContent').value.trim();
+  const category = document.getElementById('postCategory').value;
+  if (!author || !title || !content) { toast('昵称、标题和内容都不能为空哦'); return; }
+  state.posts.push({
+    id: Date.now(), title, content, category, author,
+    time: new Date().toISOString(), likes: 0, comments: []
+  });
+  save();
+  closeModal('postModal');
+  document.getElementById('postTitle').value = '';
+  document.getElementById('postContent').value = '';
+  toast('🎉 发布成功！');
+  render();
+}
+
+function submitComment() {
+  const author = document.getElementById('commentAuthor').value.trim();
+  const text = document.getElementById('commentText').value.trim();
+  if (!author || !text) { toast('昵称和内容都不能为空哦'); return; }
+  const p = state.posts.find(x => x.id === state.currentPostId);
+  p.comments.push({ author, text, time: new Date().toISOString() });
+  save();
+  closeModal('commentModal');
+  document.getElementById('commentText').value = '';
+  toast('✅ 评论成功！');
+  openPost(state.currentPostId);
+}
+
+// ========== 工具 ==========
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+// 点击遮罩关闭弹窗
+document.querySelectorAll('.modal-mask').forEach(mask => {
+  mask.addEventListener('click', e => {
+    if (e.target === mask) mask.classList.remove('show');
+  });
+});
+
+init();
+</script>
+</body>
+</html>
